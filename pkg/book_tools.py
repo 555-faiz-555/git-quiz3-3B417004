@@ -16,11 +16,12 @@ def write_books(books: list, file_name: str) -> None:
         json.dump(books, file, ensure_ascii=False, indent=4)
 
 
-def search_books(books: list, keyword: str) -> list:
-    """從 books 中查詢書名包含 keyword 的書籍，回傳符合條件的串列。"""
-    # 比對時統一轉成小寫，再用列表推導式找出符合的書籍。
-    keyword = keyword.lower()
-    return [book for book in books if keyword in book['title'].lower()]
+def search_books(conn: sqlite3.Connection, keyword: str) -> list:
+    """查詢 conn 中書名符合 keyword 的書籍，依新增順序回傳。"""
+    return conn.execute(
+        'SELECT id, title, author, price, borrowed FROM books '
+        'WHERE title LIKE ? ORDER BY seq', (f'%{keyword}%',)
+    ).fetchall()
 
 
 def show_books(books: list) -> None:

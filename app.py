@@ -120,12 +120,15 @@ def main() -> None:
                     print(f'新增書籍失敗：{error}')
             elif choice == '3':
                 keyword = input_text('請輸入書名關鍵字：')
-                results = search_books(books, keyword)
-                if results:
-                    print('\n--- 查詢結果 ---')
-                    show_books(results)
-                else:
-                    print('查無符合的書籍。')
+                try:
+                    results = search_books(conn, keyword)
+                    if results:
+                        print('\n--- 查詢結果 ---')
+                        show_books(results)
+                    else:
+                        print('查無符合的書籍。')
+                except sqlite3.Error as error:
+                    print(f'查詢書籍失敗：{error}')
             elif choice == '4':
                 try:
                     change_status(conn)
