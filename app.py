@@ -1,7 +1,8 @@
 import sqlite3
 
 from pkg.book_tools import (
-    create_database, get_all_books, import_initial_books, search_books,
+    book_exists, create_database, get_all_books, import_initial_books,
+    insert_book, search_books,
     show_books,
     write_books,
 )
@@ -16,17 +17,12 @@ def input_text(prompt: str) -> str:
         print('不可空白，請重新輸入。')
 
 
-def add_book(books: list) -> None:
-    """讀取書籍資料並新增至 books；無回傳值。"""
+def add_book(conn: sqlite3.Connection) -> None:
+    """讀取書籍資料並新增至 conn 的資料庫；無回傳值。"""
     while True:
         book_id = input_text('請輸入書籍編號：')
         # 書籍編號不可重複；重複時只重新輸入編號。
-        duplicate = False
-        for book in books:
-            if book['id'] == book_id:
-                duplicate = True
-                break
-        if duplicate:
+        if book_exists(conn, book_id):
             print('書籍編號已存在，請重新輸入。')
         else:
             break
@@ -44,13 +40,7 @@ def add_book(books: list) -> None:
         print('價格須為大於 0 的整數，請重新輸入。')
 
     # 資料確認無誤後才新增，預設為可借閱。
-    books.append({
-        'id': book_id,
-        'title': title,
-        'author': author,
-        'price': price,
-        'borrowed': False,
-    })
+    insert_book(conn, book_id, title, author, price)
     print('新增成功。')
 
 
@@ -128,7 +118,13 @@ def main() -> None:
                 except sqlite3.Error as error:
                     print(f'查詢書籍失敗：{error}')
             elif choice == '2':
-                add_book(books)
+                try:
+                    add_book(conn)
+                    books = [dict(row) for row in get_all_books(conn)]
+                    for book in books:
+                        book['borrowed'] = bool(book['borrowed'])
+                except sqlite3.Error as error:
+                    print(f'新增書籍失敗：{error}')
             elif choice == '3':
                 keyword = input_text('請輸入書名關鍵字：')
                 results = search_books(books, keyword)

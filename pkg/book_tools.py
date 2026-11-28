@@ -86,3 +86,24 @@ def get_all_books(conn: sqlite3.Connection) -> list:
     return conn.execute(
         'SELECT id, title, author, price, borrowed FROM books ORDER BY seq'
     ).fetchall()
+
+
+def book_exists(conn: sqlite3.Connection, book_id: str) -> bool:
+    """查詢 conn 中是否已有 book_id，回傳布林值。"""
+    return conn.execute(
+        'SELECT id FROM books WHERE id = ?', (book_id,)
+    ).fetchone() is not None
+
+
+def insert_book(conn: sqlite3.Connection, book_id: str, title: str,
+                author: str, price: int) -> None:
+    """將指定編號、書名、作者及價格新增至 conn，無回傳值。"""
+    try:
+        conn.execute(
+            'INSERT INTO books (id, title, author, price) VALUES (?, ?, ?, ?)',
+            (book_id, title, author, price),
+        )
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        raise
