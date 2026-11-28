@@ -4,7 +4,7 @@ from pkg.book_tools import (
     book_exists, create_database, get_all_books, import_initial_books,
     insert_book, search_books,
     show_books,
-    write_books,
+    toggle_borrowed, write_books,
 )
 
 
@@ -44,17 +44,10 @@ def add_book(conn: sqlite3.Connection) -> None:
     print('新增成功。')
 
 
-def change_status(books: list) -> None:
-    """依書籍編號切換 books 中的借閱狀態；無回傳值。"""
+def change_status(conn: sqlite3.Connection) -> None:
+    """讀取書籍編號並切換 conn 中的借閱狀態。"""
     book_id = input('請輸入書籍編號：').strip()
-    for book in books:
-        if book['id'] == book_id:
-            # not 可在 True 與 False 之間切換。
-            book['borrowed'] = not book['borrowed']
-            status = '已借出' if book['borrowed'] else '可借閱'
-            print(f'「{book["title"]}」的狀態已變更為：{status}')
-            return
-    print('查無此書籍編號。')
+    toggle_borrowed(conn, book_id)
 
 
 def show_statistics(books: list) -> None:
@@ -134,7 +127,13 @@ def main() -> None:
                 else:
                     print('查無符合的書籍。')
             elif choice == '4':
-                change_status(books)
+                try:
+                    change_status(conn)
+                    books = [dict(row) for row in get_all_books(conn)]
+                    for book in books:
+                        book['borrowed'] = bool(book['borrowed'])
+                except sqlite3.Error as error:
+                    print(f'變更借閱狀態失敗：{error}')
             elif choice == '5':
                 show_statistics(books)
             elif choice == '6':

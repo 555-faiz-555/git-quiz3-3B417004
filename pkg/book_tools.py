@@ -107,3 +107,25 @@ def insert_book(conn: sqlite3.Connection, book_id: str, title: str,
     except sqlite3.Error:
         conn.rollback()
         raise
+
+
+def toggle_borrowed(conn: sqlite3.Connection, book_id: str) -> None:
+    """依 book_id 切換 conn 中的借閱狀態，無回傳值。"""
+    try:
+        book = conn.execute(
+            'SELECT title, borrowed FROM books WHERE id = ?', (book_id,)
+        ).fetchone()
+        if book is None:
+            print('查無此書籍編號。')
+            return
+        borrowed = 0 if book['borrowed'] else 1
+        conn.execute(
+            'UPDATE books SET borrowed = ? WHERE id = ?',
+            (borrowed, book_id),
+        )
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        raise
+    status = '已借出' if borrowed else '可借閱'
+    print(f'「{book["title"]}」的狀態已變更為：{status}')
