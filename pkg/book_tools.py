@@ -58,3 +58,24 @@ def create_database(file_name: str) -> sqlite3.Connection:
         conn.close()
         raise
     return conn
+
+
+def import_initial_books(conn: sqlite3.Connection, file_name: str) -> None:
+    """若 conn 的書籍表為空，匯入 file_name 的 JSON 資料。"""
+    count = conn.execute('SELECT COUNT(*) FROM books').fetchone()[0]
+    if count != 0:
+        return
+    books = read_books(file_name)
+    try:
+        for book in books:
+            conn.execute(
+                'INSERT INTO books (id, title, author, price, borrowed) '
+                'VALUES (?, ?, ?, ?, ?)',
+                (book['id'], book['title'], book['author'],
+                 book['price'], int(book['borrowed'])),
+            )
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        raise
+    print(f'已匯入 {len(books)} 筆初始書籍資料。')

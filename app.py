@@ -1,4 +1,9 @@
-from pkg.book_tools import read_books, search_books, show_books, write_books
+import sqlite3
+
+from pkg.book_tools import (
+    create_database, import_initial_books, search_books, show_books,
+    write_books,
+)
 
 
 def input_text(prompt: str) -> str:
@@ -88,18 +93,22 @@ def show_statistics(books: list) -> None:
 
 def main() -> None:
     """讀取書籍資料並顯示主選單；無參數及回傳值。"""
-    # 讀取書籍資料；若無法讀取，就結束程式。
+    conn = None
     try:
-        books = read_books('books.json')
-    except FileNotFoundError:
-        print('找不到 books.json，程式結束。')
+        conn = create_database('books.db')
+        import_initial_books(conn, 'books.json')
+        # 暫時提供舊版選單使用的資料快照。
+        books = [dict(row) for row in conn.execute(
+            'SELECT id, title, author, price, borrowed FROM books ORDER BY seq'
+        )]
+        for book in books:
+            book['borrowed'] = bool(book['borrowed'])
+    except (OSError, ValueError, sqlite3.Error) as error:
+        print(f'初始化失敗：{error}')
         return
-    except ValueError:
-        print('books.json 格式錯誤，程式結束。')
-        return
-    except OSError:
-        print('無法讀取 books.json，程式結束。')
-        return
+    finally:
+        if conn is not None:
+            conn.close()
 
     while True:
         print('\n--- 簡易書籍管理系統 ---')
