@@ -1,7 +1,8 @@
 import sqlite3
 
 from pkg.book_tools import (
-    create_database, import_initial_books, search_books, show_books,
+    create_database, get_all_books, import_initial_books, search_books,
+    show_books,
     write_books,
 )
 
@@ -98,60 +99,63 @@ def main() -> None:
         conn = create_database('books.db')
         import_initial_books(conn, 'books.json')
         # 暫時提供舊版選單使用的資料快照。
-        books = [dict(row) for row in conn.execute(
-            'SELECT id, title, author, price, borrowed FROM books ORDER BY seq'
-        )]
+        books = [dict(row) for row in get_all_books(conn)]
         for book in books:
             book['borrowed'] = bool(book['borrowed'])
     except (OSError, ValueError, sqlite3.Error) as error:
         print(f'初始化失敗：{error}')
-        return
-    finally:
         if conn is not None:
             conn.close()
+        return
 
-    while True:
-        print('\n--- 簡易書籍管理系統 ---')
-        print('1. 顯示全部書籍')
-        print('2. 新增書籍')
-        print('3. 查詢書籍')
-        print('4. 變更借閱狀態')
-        print('5. 顯示最後 3 筆書籍與統計')
-        print('6. 匯出書籍資料')
-        print('7. 離開系統')
-        print('------------------------')
-        choice = input('請選擇功能：').strip()
+    try:
+        while True:
+            print('\n--- 簡易書籍管理系統 ---')
+            print('1. 顯示全部書籍')
+            print('2. 新增書籍')
+            print('3. 查詢書籍')
+            print('4. 變更借閱狀態')
+            print('5. 顯示最後 3 筆書籍與統計')
+            print('6. 匯出書籍資料')
+            print('7. 離開系統')
+            print('------------------------')
+            choice = input('請選擇功能：').strip()
 
-        if choice == '1':
-            print('\n--- 全部書籍 ---')
-            show_books(books)
-        elif choice == '2':
-            add_book(books)
-        elif choice == '3':
-            keyword = input_text('請輸入書名關鍵字：')
-            results = search_books(books, keyword)
-            if results:
-                print('\n--- 查詢結果 ---')
-                show_books(results)
+            if choice == '1':
+                print('\n--- 全部書籍 ---')
+                try:
+                    show_books(get_all_books(conn))
+                except sqlite3.Error as error:
+                    print(f'查詢書籍失敗：{error}')
+            elif choice == '2':
+                add_book(books)
+            elif choice == '3':
+                keyword = input_text('請輸入書名關鍵字：')
+                results = search_books(books, keyword)
+                if results:
+                    print('\n--- 查詢結果 ---')
+                    show_books(results)
+                else:
+                    print('查無符合的書籍。')
+            elif choice == '4':
+                change_status(books)
+            elif choice == '5':
+                show_statistics(books)
+            elif choice == '6':
+                # 寫入成功後才顯示匯出的筆數。
+                try:
+                    write_books(books, 'output.json')
+                except OSError:
+                    print('無法匯出書籍資料。')
+                else:
+                    print(f'已匯出 {len(books)} 筆書籍資料至 output.json。')
+            elif choice == '7':
+                print('系統已退出。')
+                break
             else:
-                print('查無符合的書籍。')
-        elif choice == '4':
-            change_status(books)
-        elif choice == '5':
-            show_statistics(books)
-        elif choice == '6':
-            # 寫入成功後才顯示匯出的筆數。
-            try:
-                write_books(books, 'output.json')
-            except OSError:
-                print('無法匯出書籍資料。')
-            else:
-                print(f'已匯出 {len(books)} 筆書籍資料至 output.json。')
-        elif choice == '7':
-            print('系統已退出。')
-            break
-        else:
-            print('選項錯誤，請重新選擇。')
+                print('選項錯誤，請重新選擇。')
+    finally:
+        conn.close()
 
 
 main()

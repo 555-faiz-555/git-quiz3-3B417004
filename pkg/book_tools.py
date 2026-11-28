@@ -79,3 +79,10 @@ def import_initial_books(conn: sqlite3.Connection, file_name: str) -> None:
         conn.rollback()
         raise
     print(f'已匯入 {len(books)} 筆初始書籍資料。')
+
+
+def get_all_books(conn: sqlite3.Connection) -> list:
+    """查詢 conn 中全部書籍，依新增順序回傳資料串列。"""
+    return conn.execute(
+        'SELECT id, title, author, price, borrowed FROM books ORDER BY seq'
+    ).fetchall()
