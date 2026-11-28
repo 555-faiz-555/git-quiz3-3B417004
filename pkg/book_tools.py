@@ -148,3 +148,12 @@ def get_statistics(conn: sqlite3.Connection) -> sqlite3.Row:
         'SELECT COUNT(*) AS count, SUM(borrowed) AS borrowed_count, '
         'SUM(price) AS total_price, AVG(price) AS average_price FROM books'
     ).fetchone()
+
+
+def export_books(conn: sqlite3.Connection, file_name: str) -> int:
+    """將 conn 中的書籍匯出至 file_name，回傳匯出筆數。"""
+    books = [dict(row) for row in get_all_books(conn)]
+    for book in books:
+        book['borrowed'] = bool(book['borrowed'])
+    write_books(books, file_name)
+    return len(books)

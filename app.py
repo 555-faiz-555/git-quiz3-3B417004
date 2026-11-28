@@ -4,7 +4,7 @@ from pkg.book_tools import (
     book_exists, create_database, get_all_books, import_initial_books,
     get_recent_books, get_statistics, insert_book, search_books,
     show_books,
-    toggle_borrowed, write_books,
+    toggle_borrowed, export_books,
 )
 
 
@@ -75,10 +75,6 @@ def main() -> None:
     try:
         conn = create_database('books.db')
         import_initial_books(conn, 'books.json')
-        # 暫時提供舊版選單使用的資料快照。
-        books = [dict(row) for row in get_all_books(conn)]
-        for book in books:
-            book['borrowed'] = bool(book['borrowed'])
     except (OSError, ValueError, sqlite3.Error) as error:
         print(f'初始化失敗：{error}')
         if conn is not None:
@@ -107,9 +103,6 @@ def main() -> None:
             elif choice == '2':
                 try:
                     add_book(conn)
-                    books = [dict(row) for row in get_all_books(conn)]
-                    for book in books:
-                        book['borrowed'] = bool(book['borrowed'])
                 except sqlite3.Error as error:
                     print(f'新增書籍失敗：{error}')
             elif choice == '3':
@@ -126,9 +119,6 @@ def main() -> None:
             elif choice == '4':
                 try:
                     change_status(conn)
-                    books = [dict(row) for row in get_all_books(conn)]
-                    for book in books:
-                        book['borrowed'] = bool(book['borrowed'])
                 except sqlite3.Error as error:
                     print(f'變更借閱狀態失敗：{error}')
             elif choice == '5':
@@ -139,11 +129,11 @@ def main() -> None:
             elif choice == '6':
                 # 寫入成功後才顯示匯出的筆數。
                 try:
-                    write_books(books, 'output.json')
-                except OSError:
+                    count = export_books(conn, 'output.json')
+                except (OSError, sqlite3.Error):
                     print('無法匯出書籍資料。')
                 else:
-                    print(f'已匯出 {len(books)} 筆書籍資料至 output.json。')
+                    print(f'已匯出 {count} 筆書籍資料至 output.json。')
             elif choice == '7':
                 print('系統已退出。')
                 break
