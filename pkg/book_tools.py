@@ -130,3 +130,21 @@ def toggle_borrowed(conn: sqlite3.Connection, book_id: str) -> None:
         raise
     status = '已借出' if borrowed else '可借閱'
     print(f'「{book["title"]}」的狀態已變更為：{status}')
+
+
+def get_recent_books(conn: sqlite3.Connection) -> list:
+    """取得 conn 中最後三筆書籍，依新增順序回傳。"""
+    books = conn.execute(
+        'SELECT id, title, author, price, borrowed FROM books '
+        'ORDER BY seq DESC LIMIT 3'
+    ).fetchall()
+    books.reverse()
+    return books
+
+
+def get_statistics(conn: sqlite3.Connection) -> sqlite3.Row:
+    """查詢 conn 中的書籍數量、借閱數量及價格統計。"""
+    return conn.execute(
+        'SELECT COUNT(*) AS count, SUM(borrowed) AS borrowed_count, '
+        'SUM(price) AS total_price, AVG(price) AS average_price FROM books'
+    ).fetchone()

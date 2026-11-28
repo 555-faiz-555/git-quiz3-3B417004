@@ -2,7 +2,7 @@ import sqlite3
 
 from pkg.book_tools import (
     book_exists, create_database, get_all_books, import_initial_books,
-    insert_book, search_books,
+    get_recent_books, get_statistics, insert_book, search_books,
     show_books,
     toggle_borrowed, write_books,
 )
@@ -50,29 +50,23 @@ def change_status(conn: sqlite3.Connection) -> None:
     toggle_borrowed(conn, book_id)
 
 
-def show_statistics(books: list) -> None:
-    """顯示 books 最後三筆書籍與全部資料的統計；無回傳值。"""
-    if not books:
+def show_statistics(conn: sqlite3.Connection) -> None:
+    """顯示 conn 中最後三筆書籍及全部資料的統計。"""
+    stats = get_statistics(conn)
+    count = stats['count']
+    if count == 0:
         print('目前沒有書籍資料。')
         return
 
     print('\n--- 最後 3 筆書籍 ---')
-    # 取出最後 3 筆；不足 3 筆時會取出全部資料。
-    show_books(books[-3:])
-    borrowed_count = 0
-    total_price = 0
-    for book in books:
-        if book['borrowed']:
-            borrowed_count += 1
-        total_price += book['price']
-
-    count = len(books)
+    show_books(get_recent_books(conn))
+    borrowed_count = stats['borrowed_count']
     print('\n--- 書籍統計 ---')
     print(f'書籍總數：{count}')
     print(f'可借閱：{count - borrowed_count}')
     print(f'已借出：{borrowed_count}')
-    print(f'價格合計：{total_price:,} 元')
-    print(f'平均價格：{total_price / count:,.2f} 元')
+    print(f'價格合計：{stats["total_price"]:,} 元')
+    print(f'平均價格：{stats["average_price"]:,.2f} 元')
 
 
 def main() -> None:
@@ -138,7 +132,10 @@ def main() -> None:
                 except sqlite3.Error as error:
                     print(f'變更借閱狀態失敗：{error}')
             elif choice == '5':
-                show_statistics(books)
+                try:
+                    show_statistics(conn)
+                except sqlite3.Error as error:
+                    print(f'查詢統計失敗：{error}')
             elif choice == '6':
                 # 寫入成功後才顯示匯出的筆數。
                 try:
