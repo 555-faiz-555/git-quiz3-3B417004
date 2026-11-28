@@ -1,10 +1,10 @@
+import json
 import sqlite3
 
 from pkg.book_tools import (
-    book_exists, create_database, get_all_books, import_initial_books,
-    get_recent_books, get_statistics, insert_book, search_books,
-    show_books,
-    toggle_borrowed, export_books,
+    book_exists, create_database, export_books, get_all_books,
+    get_recent_books, get_statistics, import_initial_books, insert_book,
+    search_books, show_books, toggle_borrowed,
 )
 
 
@@ -72,14 +72,32 @@ def show_statistics(conn: sqlite3.Connection) -> None:
 def main() -> None:
     """讀取書籍資料並顯示主選單；無參數及回傳值。"""
     conn = None
+    initialized = False
     try:
         conn = create_database('books.db')
         import_initial_books(conn, 'books.json')
-    except (OSError, ValueError, sqlite3.Error) as error:
-        print(f'初始化失敗：{error}')
-        if conn is not None:
-            conn.close()
+        initialized = True
+    except FileNotFoundError:
+        print('找不到 books.json，程式結束。')
         return
+    except json.JSONDecodeError:
+        print('books.json 格式錯誤，程式結束。')
+        return
+    except (ValueError, TypeError, KeyError, OverflowError):
+        print('初始書籍資料格式錯誤，程式結束。')
+        return
+    except sqlite3.IntegrityError as error:
+        print(f'初始資料違反欄位限制：{error}')
+        return
+    except sqlite3.Error as error:
+        print(f'資料庫初始化失敗：{error}')
+        return
+    except OSError as error:
+        print(f'無法讀取初始資料：{error}')
+        return
+    finally:
+        if conn is not None and not initialized:
+            conn.close()
 
     try:
         while True:
@@ -103,6 +121,10 @@ def main() -> None:
             elif choice == '2':
                 try:
                     add_book(conn)
+                except sqlite3.IntegrityError as error:
+                    print(f'新增資料違反欄位限制：{error}')
+                except OverflowError:
+                    print('價格超出資料庫整數範圍。')
                 except sqlite3.Error as error:
                     print(f'新增書籍失敗：{error}')
             elif choice == '3':
