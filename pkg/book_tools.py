@@ -1,4 +1,5 @@
 import json
+import sqlite3
 
 
 def read_books(file_name: str) -> list:
@@ -34,3 +35,26 @@ def show_books(books: list) -> None:
         status = '已借出' if book['borrowed'] else '可借閱'
         print(f'{number:>4}  {book["id"]}  {book["title"]}  '
               f'{book["author"]}  {book["price"]:>7,}  {status}')
+
+
+def create_database(file_name: str) -> sqlite3.Connection:
+    """連接 file_name 指定的資料庫並建立書籍表，回傳連線。"""
+    conn = sqlite3.connect(file_name)
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS books (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                id TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                author TEXT NOT NULL,
+                price INTEGER NOT NULL CHECK (price > 0),
+                borrowed INTEGER NOT NULL DEFAULT 0
+                    CHECK (borrowed IN (0, 1))
+            )
+        ''')
+        conn.commit()
+    except sqlite3.Error:
+        conn.close()
+        raise
+    return conn
