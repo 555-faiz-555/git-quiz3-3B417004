@@ -172,7 +172,7 @@ git-quiz3-3B417004/
 - 每個自訂函式須有說明字串（docstring），說明用途及適用的參數與回傳值，並加上參數、回傳值的型別提示。
 - 依 PEP 8 基本原則撰寫程式，例如每層縮排 4 個空白，用小寫字母及底線命名，在函式間留空行，適時換行。
 - `README.md` 須說明功能、執行方式、初始資料如何匯入，以及如何匯出。程式應可在專案目錄以 `python app.py` 啟動。
-- 上傳程式碼、`books.json`、`README.md`、.`gitignore` 和 `LICENSE`。執行後產生的 `books.db` 與 `output.json` 可用 .gitignore 排除。
+- 上傳程式碼、`books.json`、`README.md`、`.gitignore` 和 `LICENSE`。執行後產生的 `books.db` 與 `output.json` 可用 .gitignore 排除。
 
 
 ## 六、操作範例
@@ -387,6 +387,9 @@ git-quiz3-3B417004/
 請選擇功能：7
 系統已退出。
 ```
+## 參考資料
+ 
+老師提供的[期中考範例](https://github.com/peterju/1151midexam)。
 
 匯出後可開啟 `output.json`，核對共有 5 筆資料，且 `B005` 的 `borrowed` 為 `true`。
 
